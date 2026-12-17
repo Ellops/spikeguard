@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/spikeguard"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Ewerton Vasconcelos Lopes"]
+repository = "https://github.com/Ellops/spikeguard"
+rust-version = "1.85"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

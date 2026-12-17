@@ -1,0 +1,22 @@
+[package]
+name = "spikeguard"
+description = "Streaming smoothing, sliding RMS and spike detection for sensor data; no_std-ready"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["anomaly-detection", "signal-processing", "embedded", "no-std", "streaming"]
+categories = ["algorithms", "embedded", "no-std", "science"]
+
+[features]
+default = ["std"]
+# Use the standard library's float math.
+std = []
+# For no_std targets: take sqrt from the libm crate instead.
+libm = ["dep:libm"]
+
+[dependencies]
+libm = { version = "0.2", optional = true }
