@@ -1,0 +1,38 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "spikeguard"
+description = "Fast streaming smoothing, sliding RMS and spike detection for sensor data, written in Rust"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Ewerton Vasconcelos Lopes" }]
+keywords = ["anomaly detection", "signal processing", "sensors", "iot", "rust"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.21"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "hypothesis>=6"]
+bench = ["pandas>=2"]
+
+[project.urls]
+Repository = "https://github.com/Ellops/spikeguard"
+
+[tool.maturin]
+manifest-path = "crates/spikeguard-py/Cargo.toml"
+python-source = "python"
+module-name = "spikeguard._native"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

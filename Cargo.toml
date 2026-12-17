@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/spikeguard"]
+members = ["crates/spikeguard", "crates/spikeguard-py"]
 
 [workspace.package]
 version = "0.1.0"
