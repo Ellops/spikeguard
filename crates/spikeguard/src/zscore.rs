@@ -175,7 +175,9 @@ mod tests {
         let mut s = seed;
         (0..n)
             .map(|_| {
-                s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                s = s
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
                 ((s >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 0.2
             })
             .collect()
@@ -193,11 +195,35 @@ mod tests {
     fn rejects_bad_config() {
         let ok = ZScoreConfig::default();
         let bad = [
-            (ZScoreConfig { threshold: 0.0, ..ok }, Error::Threshold),
-            (ZScoreConfig { threshold: f64::NAN, ..ok }, Error::Threshold),
+            (
+                ZScoreConfig {
+                    threshold: 0.0,
+                    ..ok
+                },
+                Error::Threshold,
+            ),
+            (
+                ZScoreConfig {
+                    threshold: f64::NAN,
+                    ..ok
+                },
+                Error::Threshold,
+            ),
             (ZScoreConfig { warmup: 1, ..ok }, Error::Warmup),
-            (ZScoreConfig { min_std: -1.0, ..ok }, Error::MinStd),
-            (ZScoreConfig { relearn_after: Some(0), ..ok }, Error::RelearnAfter),
+            (
+                ZScoreConfig {
+                    min_std: -1.0,
+                    ..ok
+                },
+                Error::MinStd,
+            ),
+            (
+                ZScoreConfig {
+                    relearn_after: Some(0),
+                    ..ok
+                },
+                Error::RelearnAfter,
+            ),
         ];
         for (cfg, err) in bad {
             assert_eq!(ZScoreDetector::new(cfg), Err(err));
@@ -206,7 +232,10 @@ mod tests {
 
     #[test]
     fn quiet_during_warmup() {
-        let cfg = ZScoreConfig { warmup: 8, ..Default::default() };
+        let cfg = ZScoreConfig {
+            warmup: 8,
+            ..Default::default()
+        };
         let mut d = ZScoreDetector::new(cfg).unwrap();
         for x in [0.0, 100.0, -100.0, 5.0, 0.0, 0.0, 0.0, 0.0] {
             let s = d.update(x);
@@ -231,8 +260,18 @@ mod tests {
         xs[200] += 3.0; // real spike, small next to the fault
         let robust = flags(ZScoreConfig::default(), &xs);
         assert_eq!(robust, [100, 200]);
-        let learning = flags(ZScoreConfig { learn_anomalies: true, ..Default::default() }, &xs);
-        assert_eq!(learning, [100], "a learning baseline is blinded by the fault");
+        let learning = flags(
+            ZScoreConfig {
+                learn_anomalies: true,
+                ..Default::default()
+            },
+            &xs,
+        );
+        assert_eq!(
+            learning,
+            [100],
+            "a learning baseline is blinded by the fault"
+        );
     }
 
     #[test]
@@ -242,8 +281,15 @@ mod tests {
             *x += 10.0;
         }
         let never = flags(ZScoreConfig::default(), &xs);
-        assert_eq!(never.len(), 200, "without relearning every shifted sample is flagged");
-        let cfg = ZScoreConfig { relearn_after: Some(5), ..Default::default() };
+        assert_eq!(
+            never.len(),
+            200,
+            "without relearning every shifted sample is flagged"
+        );
+        let cfg = ZScoreConfig {
+            relearn_after: Some(5),
+            ..Default::default()
+        };
         assert_eq!(flags(cfg, &xs), [100, 101, 102, 103, 104]);
     }
 
@@ -264,13 +310,23 @@ mod tests {
 
     #[test]
     fn gaps_and_flat_baselines() {
-        let cfg = ZScoreConfig { warmup: 2, min_std: 0.0, ..Default::default() };
+        let cfg = ZScoreConfig {
+            warmup: 2,
+            min_std: 0.0,
+            ..Default::default()
+        };
         let mut d = ZScoreDetector::new(cfg).unwrap();
         d.update(1.0);
         let gap = d.update(f64::NAN);
         assert!(gap.z.is_nan() && !gap.anomaly);
         d.update(1.0);
-        assert_eq!(d.update(1.0), Score { z: 0.0, anomaly: false });
+        assert_eq!(
+            d.update(1.0),
+            Score {
+                z: 0.0,
+                anomaly: false
+            }
+        );
         let s = d.update(1.5);
         assert!(s.z.is_infinite() && s.anomaly);
     }

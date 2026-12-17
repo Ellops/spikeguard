@@ -145,7 +145,10 @@ mod tests {
                 let got = r.update(x);
                 let want = naive(&xs, window, i);
                 let tol = 1e-9 * want.max(1.0);
-                assert!((got - want).abs() <= tol, "window {window} i {i}: {got} vs {want}");
+                assert!(
+                    (got - want).abs() <= tol,
+                    "window {window} i {i}: {got} vs {want}"
+                );
             }
         }
     }

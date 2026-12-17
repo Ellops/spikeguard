@@ -7,6 +7,9 @@ use numpy::{PyArray1, PyReadonlyArray1, PyUntypedArrayMethods};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
+/// `(z, anomaly)` arrays returned by the z-score functions.
+type ScoreArrays<'py> = (Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<bool>>);
+
 fn value_error(e: spikeguard::Error) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
@@ -14,18 +17,20 @@ fn value_error(e: spikeguard::Error) -> PyErr {
 /// Borrows `obj` as a contiguous 1-D float64 array, converting it with
 /// `numpy.ascontiguousarray` when it is anything else.
 fn as_f64<'py>(obj: &Bound<'py, PyAny>) -> PyResult<PyReadonlyArray1<'py, f64>> {
-    if let Ok(a) = obj.extract::<PyReadonlyArray1<'py, f64>>() {
-        if a.is_contiguous() {
-            return Ok(a);
-        }
+    if let Ok(a) = obj.extract::<PyReadonlyArray1<'py, f64>>()
+        && a.is_contiguous()
+    {
+        return Ok(a);
     }
     let np = obj.py().import("numpy")?;
     let arr = np.getattr("ascontiguousarray")?.call1((obj, "float64"))?;
     let ndim: usize = arr.getattr("ndim")?.extract()?;
     if ndim != 1 {
-        return Err(PyValueError::new_err(format!("expected a 1-D array, got {ndim}-D")));
+        return Err(PyValueError::new_err(format!(
+            "expected a 1-D array, got {ndim}-D"
+        )));
     }
-    Ok(arr.extract::<PyReadonlyArray1<'py, f64>>()?)
+    arr.extract::<PyReadonlyArray1<'py, f64>>()
 }
 
 fn zscore_config(
@@ -35,7 +40,13 @@ fn zscore_config(
     relearn_after: Option<u32>,
     min_std: f64,
 ) -> spikeguard::ZScoreConfig {
-    spikeguard::ZScoreConfig { threshold, warmup, learn_anomalies, relearn_after, min_std }
+    spikeguard::ZScoreConfig {
+        threshold,
+        warmup,
+        learn_anomalies,
+        relearn_after,
+        min_std,
+    }
 }
 
 fn run_zscore(det: &mut spikeguard::ZScoreDetector, xs: &[f64]) -> (Vec<f64>, Vec<bool>) {
@@ -52,7 +63,11 @@ fn run_zscore(det: &mut spikeguard::ZScoreDetector, xs: &[f64]) -> (Vec<f64>, Ve
 /// Exponential moving average of `x`, seeded with the first finite sample.
 /// NaN or infinite samples are gaps: NaN out, state unchanged.
 #[pyfunction]
-fn ema<'py>(py: Python<'py>, x: &Bound<'py, PyAny>, alpha: f64) -> PyResult<Bound<'py, PyArray1<f64>>> {
+fn ema<'py>(
+    py: Python<'py>,
+    x: &Bound<'py, PyAny>,
+    alpha: f64,
+) -> PyResult<Bound<'py, PyArray1<f64>>> {
     let mut f = spikeguard::Ema::new(alpha).map_err(value_error)?;
     let x = as_f64(x)?;
     let xs = x.as_slice()?;
@@ -90,7 +105,7 @@ fn zscore<'py>(
     learn_anomalies: bool,
     relearn_after: Option<u32>,
     min_std: f64,
-) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<bool>>)> {
+) -> PyResult<ScoreArrays<'py>> {
     let cfg = zscore_config(threshold, warmup, learn_anomalies, relearn_after, min_std);
     let mut det = spikeguard::ZScoreDetector::new(cfg).map_err(value_error)?;
     let x = as_f64(x)?;
@@ -116,7 +131,11 @@ impl PyEma {
     }
 
     /// Feeds an array of samples; returns the smoothed values.
-    fn update_many<'py>(&mut self, py: Python<'py>, x: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyArray1<f64>>> {
+    fn update_many<'py>(
+        &mut self,
+        py: Python<'py>,
+        x: &Bound<'py, PyAny>,
+    ) -> PyResult<Bound<'py, PyArray1<f64>>> {
         let x = as_f64(x)?;
         let xs = x.as_slice()?;
         let f = &mut self.0;
@@ -144,7 +163,9 @@ impl PyEma {
         format!(
             "Ema(alpha={:?}, value={})",
             self.0.alpha(),
-            self.0.value().map_or_else(|| "None".to_string(), |v| format!("{v:?}"))
+            self.0
+                .value()
+                .map_or_else(|| "None".to_string(), |v| format!("{v:?}"))
         )
     }
 }
@@ -158,7 +179,9 @@ impl PyRollingRms {
     #[new]
     #[pyo3(signature = (window, min_periods=1))]
     fn new(window: usize, min_periods: usize) -> PyResult<Self> {
-        Ok(Self(spikeguard::RollingRms::new(window, min_periods).map_err(value_error)?))
+        Ok(Self(
+            spikeguard::RollingRms::new(window, min_periods).map_err(value_error)?,
+        ))
     }
 
     /// Feeds one sample; returns the current RMS (NaN for a gap or while
@@ -168,7 +191,11 @@ impl PyRollingRms {
     }
 
     /// Feeds an array of samples; returns the RMS after each one.
-    fn update_many<'py>(&mut self, py: Python<'py>, x: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyArray1<f64>>> {
+    fn update_many<'py>(
+        &mut self,
+        py: Python<'py>,
+        x: &Bound<'py, PyAny>,
+    ) -> PyResult<Bound<'py, PyArray1<f64>>> {
         let x = as_f64(x)?;
         let xs = x.as_slice()?;
         let f = &mut self.0;
@@ -192,7 +219,11 @@ impl PyRollingRms {
     }
 
     fn __repr__(&self) -> String {
-        format!("RollingRms(window={}, filled={})", self.0.window(), self.0.len())
+        format!(
+            "RollingRms(window={}, filled={})",
+            self.0.window(),
+            self.0.len()
+        )
     }
 }
 
@@ -212,7 +243,9 @@ impl PyZScoreDetector {
         min_std: f64,
     ) -> PyResult<Self> {
         let cfg = zscore_config(threshold, warmup, learn_anomalies, relearn_after, min_std);
-        Ok(Self(spikeguard::ZScoreDetector::new(cfg).map_err(value_error)?))
+        Ok(Self(
+            spikeguard::ZScoreDetector::new(cfg).map_err(value_error)?,
+        ))
     }
 
     /// Scores one sample, then learns from it unless it is a spike.
@@ -227,7 +260,7 @@ impl PyZScoreDetector {
         &mut self,
         py: Python<'py>,
         x: &Bound<'py, PyAny>,
-    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<bool>>)> {
+    ) -> PyResult<ScoreArrays<'py>> {
         let x = as_f64(x)?;
         let xs = x.as_slice()?;
         let det = &mut self.0;
@@ -270,7 +303,8 @@ impl PyZScoreDetector {
             c.threshold,
             c.warmup,
             if c.learn_anomalies { "True" } else { "False" },
-            c.relearn_after.map_or_else(|| "None".to_string(), |n| n.to_string()),
+            c.relearn_after
+                .map_or_else(|| "None".to_string(), |n| n.to_string()),
             self.0.count()
         )
     }
