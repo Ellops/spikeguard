@@ -33,6 +33,7 @@ Repository = "https://github.com/Ellops/spikeguard"
 manifest-path = "crates/spikeguard-py/Cargo.toml"
 python-source = "python"
 module-name = "spikeguard._native"
+exclude = ["python/**/__pycache__/**", "python/**/*.pdb"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
