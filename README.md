@@ -1,5 +1,11 @@
 # spikeguard
 
+[![CI](https://github.com/Ellops/spikeguard/actions/workflows/ci.yml/badge.svg)](https://github.com/Ellops/spikeguard/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/spikeguard)](https://pypi.org/project/spikeguard/)
+[![crates.io](https://img.shields.io/crates/v/spikeguard)](https://crates.io/crates/spikeguard)
+[![docs.rs](https://img.shields.io/docsrs/spikeguard)](https://docs.rs/spikeguard)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Fast streaming smoothing, sliding RMS and spike detection for sensor data, written in Rust, for Python and for microcontrollers.
 
 ```python
@@ -95,7 +101,11 @@ The fault inflates a learning baseline so much that nothing after it looks unusu
 
 ## Rust and embedded
 
-The core is the [`spikeguard`](crates/spikeguard) crate: no dependencies, `#![forbid(unsafe_code)]`, O(1) per sample, no allocation after construction. Build it for a microcontroller with `default-features = false, features = ["libm"]` (needs `alloc` for the RMS window).
+```bash
+cargo add spikeguard
+```
+
+The core is the [`spikeguard`](https://crates.io/crates/spikeguard) crate ([API docs](https://docs.rs/spikeguard)): no dependencies, `#![forbid(unsafe_code)]`, O(1) per sample, no allocation after construction. Build it for a microcontroller with `default-features = false, features = ["libm"]` (needs `alloc` for the RMS window).
 
 ```rust
 use spikeguard::{ZScoreConfig, ZScoreDetector};
