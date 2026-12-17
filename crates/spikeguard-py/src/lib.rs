@@ -80,7 +80,7 @@ fn rolling_rms<'py>(
 /// Scores every sample of `x` against a running baseline and returns
 /// `(z, anomaly)` arrays. By default spikes are kept out of the baseline.
 #[pyfunction]
-#[pyo3(signature = (x, *, threshold=3.5, warmup=8, learn_anomalies=false, relearn_after=None, min_std=1e-9))]
+#[pyo3(signature = (x, *, threshold=3.5, warmup=30, learn_anomalies=false, relearn_after=None, min_std=1e-9))]
 #[allow(clippy::too_many_arguments)]
 fn zscore<'py>(
     py: Python<'py>,
@@ -141,7 +141,11 @@ impl PyEma {
     }
 
     fn __repr__(&self) -> String {
-        format!("Ema(alpha={}, value={:?})", self.0.alpha(), self.0.value())
+        format!(
+            "Ema(alpha={:?}, value={})",
+            self.0.alpha(),
+            self.0.value().map_or_else(|| "None".to_string(), |v| format!("{v:?}"))
+        )
     }
 }
 
@@ -199,7 +203,7 @@ struct PyZScoreDetector(spikeguard::ZScoreDetector);
 #[pymethods]
 impl PyZScoreDetector {
     #[new]
-    #[pyo3(signature = (*, threshold=3.5, warmup=8, learn_anomalies=false, relearn_after=None, min_std=1e-9))]
+    #[pyo3(signature = (*, threshold=3.5, warmup=30, learn_anomalies=false, relearn_after=None, min_std=1e-9))]
     fn new(
         threshold: f64,
         warmup: usize,
@@ -262,11 +266,11 @@ impl PyZScoreDetector {
     fn __repr__(&self) -> String {
         let c = self.0.config();
         format!(
-            "ZScoreDetector(threshold={}, warmup={}, learn_anomalies={}, relearn_after={:?}, count={})",
+            "ZScoreDetector(threshold={:?}, warmup={}, learn_anomalies={}, relearn_after={}, count={})",
             c.threshold,
             c.warmup,
             if c.learn_anomalies { "True" } else { "False" },
-            c.relearn_after,
+            c.relearn_after.map_or_else(|| "None".to_string(), |n| n.to_string()),
             self.0.count()
         )
     }

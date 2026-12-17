@@ -5,7 +5,8 @@ use crate::{Error, sqrt};
 pub struct ZScoreConfig {
     /// A sample is a spike when `|z| > threshold`. Default `3.5`.
     pub threshold: f64,
-    /// Samples needed before scoring starts; at least 2. Default `8`.
+    /// Samples needed before scoring starts; at least 2. Default `30`, enough
+    /// for a steady spread estimate.
     pub warmup: usize,
     /// When `false` (the default), spikes are left out of the baseline, so a
     /// large fault cannot inflate the spread and hide the next one.
@@ -23,7 +24,7 @@ impl Default for ZScoreConfig {
     fn default() -> Self {
         Self {
             threshold: 3.5,
-            warmup: 8,
+            warmup: 30,
             learn_anomalies: false,
             relearn_after: None,
             min_std: 1e-9,
@@ -205,7 +206,8 @@ mod tests {
 
     #[test]
     fn quiet_during_warmup() {
-        let mut d = ZScoreDetector::new(ZScoreConfig::default()).unwrap();
+        let cfg = ZScoreConfig { warmup: 8, ..Default::default() };
+        let mut d = ZScoreDetector::new(cfg).unwrap();
         for x in [0.0, 100.0, -100.0, 5.0, 0.0, 0.0, 0.0, 0.0] {
             let s = d.update(x);
             assert!(s.z.is_nan() && !s.anomaly);

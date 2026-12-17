@@ -12,7 +12,8 @@
 //! ```
 //! use spikeguard::{ZScoreConfig, ZScoreDetector};
 //!
-//! let mut det = ZScoreDetector::new(ZScoreConfig::default()).unwrap();
+//! let cfg = ZScoreConfig { warmup: 8, ..Default::default() };
+//! let mut det = ZScoreDetector::new(cfg).unwrap();
 //! let flags: Vec<bool> = [1.0, 1.1, 0.9, 1.0, 1.05, 0.95, 1.0, 1.02, 9.0, 1.01]
 //!     .iter()
 //!     .map(|&x| det.update(x).anomaly)
