@@ -12,8 +12,25 @@
 
 extern crate alloc;
 
+#[cfg(not(any(feature = "std", feature = "libm")))]
+compile_error!("spikeguard needs either the `std` feature or the `libm` feature for sqrt");
+
 mod ema;
 mod error;
+mod rms;
 
 pub use ema::Ema;
 pub use error::Error;
+pub use rms::RollingRms;
+
+#[inline]
+pub(crate) fn sqrt(x: f64) -> f64 {
+    #[cfg(feature = "std")]
+    {
+        x.sqrt()
+    }
+    #[cfg(all(not(feature = "std"), feature = "libm"))]
+    {
+        libm::sqrt(x)
+    }
+}
