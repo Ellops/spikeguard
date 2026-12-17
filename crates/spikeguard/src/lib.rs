@@ -1,4 +1,6 @@
-//! Streaming filters for sensor data.
+//! Streaming filters for sensor data: an exponential moving average, a sliding
+//! RMS, and a z-score spike detector whose baseline does not learn from the
+//! spikes it flags.
 //!
 //! Every filter takes one sample at a time in O(1) and allocates nothing after
 //! construction, so the same code runs in a Python extension, on a server, or
@@ -6,6 +8,17 @@
 //!
 //! **Gaps.** A sample that is NaN or infinite is treated as a gap: the filter
 //! returns NaN for it and its state does not change.
+//!
+//! ```
+//! use spikeguard::{ZScoreConfig, ZScoreDetector};
+//!
+//! let mut det = ZScoreDetector::new(ZScoreConfig::default()).unwrap();
+//! let flags: Vec<bool> = [1.0, 1.1, 0.9, 1.0, 1.05, 0.95, 1.0, 1.02, 9.0, 1.01]
+//!     .iter()
+//!     .map(|&x| det.update(x).anomaly)
+//!     .collect();
+//! assert_eq!(flags.iter().filter(|&&f| f).count(), 1); // only the 9.0
+//! ```
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -18,10 +31,12 @@ compile_error!("spikeguard needs either the `std` feature or the `libm` feature 
 mod ema;
 mod error;
 mod rms;
+mod zscore;
 
 pub use ema::Ema;
 pub use error::Error;
 pub use rms::RollingRms;
+pub use zscore::{Score, ZScoreConfig, ZScoreDetector};
 
 #[inline]
 pub(crate) fn sqrt(x: f64) -> f64 {
