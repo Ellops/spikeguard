@@ -39,6 +39,11 @@ pub use error::Error;
 pub use rms::RollingRms;
 pub use zscore::{Score, ZScoreConfig, ZScoreDetector};
 
+// Compile and run the README's example as a doc test.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctest;
+
 #[inline]
 pub(crate) fn sqrt(x: f64) -> f64 {
     #[cfg(feature = "std")]
