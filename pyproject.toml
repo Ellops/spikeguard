@@ -24,7 +24,7 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "hypothesis>=6"]
-bench = ["pandas>=2"]
+bench = ["pandas>=2", "matplotlib>=3.8"]
 
 [project.urls]
 Repository = "https://github.com/Ellops/spikeguard"

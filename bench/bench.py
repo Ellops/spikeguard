@@ -180,17 +180,27 @@ def main():
     quality()
 
 
-def quality():
-    """Synthetic fault scenario: one sensor fault, then 50 real spikes."""
+FAULT_AT = 2_000
+
+
+def fault_scenario():
+    """Unit noise, one sensor fault, then 50 real spikes. Returns (signal, spike indices)."""
     rng = np.random.default_rng(7)
     n = 20_000
     x = rng.normal(0, 1.0, n)
-    x[2_000] += 1e5  # a sensor fault, e.g. a bad read
+    x[FAULT_AT] += 1e5  # a sensor fault, e.g. a bad read
     real = np.sort(rng.choice(np.arange(2_100, n, 50), size=50, replace=False))
     x[real] += 6.0  # 6-sigma spikes we want to catch
+    return x, real
+
+
+def quality():
+    """Synthetic fault scenario: one sensor fault, then 50 real spikes."""
+    x, real = fault_scenario()
+    n = len(x)
 
     def score(flags):
-        found = set(np.flatnonzero(flags)) - {2_000}
+        found = set(np.flatnonzero(flags)) - {FAULT_AT}
         return len(found & set(real)), len(found - set(real))
 
     rows = [
