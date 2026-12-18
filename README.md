@@ -8,6 +8,8 @@
 
 Fast streaming smoothing, sliding RMS and spike detection for sensor data, written in Rust, for Python and for microcontrollers.
 
+![After one sensor fault, the usual expanding z-score flatlines and misses all 50 spikes; spikeguard.zscore catches 49 of them](https://raw.githubusercontent.com/Ellops/spikeguard/main/docs/fault-detection.png)
+
 ```python
 import spikeguard as sg
 
@@ -16,7 +18,7 @@ smooth = sg.ema(temperature, alpha=0.1)   # exponential moving average
 level = sg.rolling_rms(current, window=64)
 ```
 
-- **A detector that one fault can't blind.** Spikes are kept out of the baseline, so a single bad reading doesn't inflate the spread and hide the spikes after it. On the synthetic fault below, the usual expanding z-score catches 0 of 50 spikes; spikeguard catches 49.
+- **A detector that one fault can't blind.** Spikes are kept out of the baseline, so a single bad reading doesn't inflate the spread and hide the spikes after it. On the synthetic fault in the chart above, the usual expanding z-score catches 0 of 50 spikes; spikeguard catches 49.
 - **Fast.** 32x to 55x faster than plain Python loops, and 3x to 5x faster than the matching NumPy and pandas code, on 1 million samples.
 - **Streaming or batch.** Feed one sample, a chunk, or a whole array; chunked results equal the batch result exactly (tested).
 - **Gaps handled.** NaN or infinite samples come out as NaN and leave the filter state unchanged.
@@ -97,7 +99,7 @@ NumPy and pandas can't express the spike detector: whether a sample joins the ba
 | `spikeguard.zscore(learn_anomalies=True)` | 0 | 0 |
 | pandas expanding z-score | 0 | 0 |
 
-The fault inflates a learning baseline so much that nothing after it looks unusual. The 9 false alarms in about 18,000 samples match what a 3.5-sigma threshold gives on pure noise (about 8 expected).
+The fault inflates a learning baseline so much that nothing after it looks unusual. The 9 false alarms in about 18,000 samples match what a 3.5-sigma threshold gives on pure noise (about 8 expected). The chart at the top shows this run; `python bench/plot_fault.py` redraws it.
 
 ## Rust and embedded
 
